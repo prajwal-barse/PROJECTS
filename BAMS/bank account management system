@@ -48,7 +48,6 @@ def account_id_generator() :
     history = read_file()
 
     if str(account_id) in history : 
-        print("detected")
         return account_id_generator()
 
     else :
