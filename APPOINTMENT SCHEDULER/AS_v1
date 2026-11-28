@@ -4,9 +4,9 @@ import datetime as dt
 import random
 
 """
-admin data
+admin data           done
 patient data
-file location info
+file location info   done
 appointment data
 """
 
@@ -14,8 +14,18 @@ loc = {}
 empty_file = {}
 loc_name = "file location.json"
 
-def id_generator() :
+def id_generator(loc) :
     uid = random.randint(10000, 99999)
+    with open(loc, "r") as f :
+        data = json.load(f)
+    if str(uid) in data :
+        return id_generator(loc) 
+
+    else :
+        return uid
+
+
+
 
 
 class login_system() :
@@ -28,15 +38,34 @@ class appointment() :
     pass
 
 class creation_system() :
-    def __init__(self, username, passcode, uid) :
+    def __init__(self, username, passcode, uid, contact, location, file_name) :
         self.username = username
         self.__passcode = passcode
         self.uid = uid
+        self.contact = contact
+        self.__location = location
+        self.file_name = file_name
 
-    def create_admin() :
-        pass
+    def create_admin(self) :
+        data = read_file(self.__location, self.file_name)
+        data[self.uid] = {}
+        data[self.uid]["USERNAME"] = self.username
+        data[self.uid]["PASSWORD"] = self.__passcode
+        load_file(self.__location, self.file_name, data)
     
-    pass
+    
+    def create_patient(self) :
+        data = read_file(self.__location, self.file_name)
+        data[self.uid] = {}
+        data[self.uid]["USERNAME"] = self.username
+        data[self.uid]["PASSWORD"] = self.__passcode
+        data[self.uid]["CONTACT NUMBER"] = self.contact
+        load_file(self.__location, self.file_name, data)
+
+    
+
+
+
 
 def admin_login() :
     while True :
@@ -44,15 +73,12 @@ def admin_login() :
         print(f"{"="*162}")
         print(msg.center(162))
         print(f"{"="*162}")
-        print(f"1.LOGIN \n2.ADD ANOTHER ADMIN \n3.EXIT")
+        print(f"1.LOGIN \n2.EXIT")
         choice = input("ENTER YOUR CHOICE :")
         if choice == "1" :
             pass
 
         elif choice == "2" :
-            pass
-
-        elif choice == "3" :
             print("PAGE CLOSED SUCESSFULLY")
             break
 
@@ -60,68 +86,154 @@ def admin_login() :
             print("INVALID CHOICE")
 
 def create_admin() : 
-    print(f"SET YOUR USERNAME(NO SPECIAL CHARACTERS)  : ")
-    name = input()
-    print("SET PASSWORD(ATLEAST ONE CAPITAL, ONE SMALL, ONE NUMBER AND LENGTH SHOULD BE GREATER THAN 6) :")
-    password = input("")
+    name = "admin data"
+    location, name = loc_path(name)
+    final_path = os.path.join(location, name + ".json")
+    while True :
+        print(f"SET YOUR USERNAME(NO SPECIAL CHARACTERS)  : ")
+        username = input()
+        if  not(username.isalpha()) :
+            print("ONLY ALPHABETS ARE ALLOWED")
 
+        elif not(username.replace(" ", "") == username) :
+            print("SPACE ARE NOT ALLOWED")
 
+        else :
+            print("SET PASSWORD(ATLEAST ONE CAPITAL, ONE SMALL, ONE NUMBER AND LENGTH SHOULD BE GREATER THAN 6) :")
+            password = input("")
+            if password.isalnum() and not password.isalpha() and not password.isnumeric() and len(password) >= 6 and not(password.isupper()) and not(password.islower()) :
+                uid = id_generator(final_path)
+                create_account = creation_system(username, password, uid, location, name)
+                create_account.create_admin()
+                print()
+                print(uid)
+                print("ACCOUNT ADDED SUCESSFULLY")
+
+                break
+
+            else :
+                print("CONDITIONS DOES NOT MATCH")
+
+def create_patient() :
+    file_name = "patient data"
+    location, name = loc_path(file_name)
+    final_path = os.path.join(location, file_name + ".json")
+    while True :
+        print(f"SET YOUR USERNAME(NO SPECIAL CHARACTERS)  : ")
+        username = input()
+        if  not(username.isalpha()) :
+            print("ONLY ALPHABETS ARE ALLOWED")
+
+        elif not(username.replace(" ", "") == username) :
+            print("SPACE ARE NOT ALLOWED")
+
+        else :
+            print("SET PASSWORD(ATLEAST ONE CAPITAL, ONE SMALL, ONE NUMBER AND LENGTH SHOULD BE GREATER THAN 6) :")
+            password = input("")
+            if password.isalnum() and not password.isalpha() and not password.isnumeric() and len(password) >= 6 and not(password.isupper()) and not(password.islower()) :
+                print("ENTER YOUR CONTACT NUMBER(10 DIGIT) :")
+                phone_no = input(f"+91 ")
+                if len(phone_no) == 10 :
+                    uid = id_generator(final_path)
+                    create_account = creation_system(username, password, uid, phone_no, location, file_name)
+                    create_account.create_patient()
+                    print("ACCOUNT ADDED SUCESSFULLY")
+                    break
+
+                else :
+                    print(f"ENTERED NUMBER IS INCCORECT")
+
+            else :
+                print("CONDITIONS DOES NOT MATCH")
+
+def loc_path(name) :
+    loc, a = read_current()
+    path, b = os.path.split(loc)
+    verify_existance(path, name)
+    return path, name
 
 def patient_login() :
     pass
 
-
-
-def load_locHist(loc, write_hist) :
-    verify_existance(loc)
-    with open(loc, "w") as load_locHist :
-        json.dump(write_hist, load_locHist) 
-
-def read_current() :
-    with open("current.txt", "r") as read_cur :
-        loc = read_cur.read()
-        if loc == "" :
-            return 0
-        else :
-            file_name = os.path.basename(loc)
-            return loc, file_name
-
-def verify_existance(loc) : 
-    if os.path.exists(loc) and os.path.getsize(loc) >= 2 :
-        return
-
-    else :
-        with open(loc, "w") as initiate :
-            json.dump(empty_file, initiate)
-
-def read_locHist() :
-    file_loc, file_name = read_current()
-    verify_existance(file_loc)
-    print(file_loc, file_name)
-    with open(file_loc, "r") as read_loc :
+def read_file(loc, name) :
+    final_path = os.path.join(loc, name + ".json")
+    verify_existance(loc, name)
+    with open(final_path, "r") as read_loc :
         r = json.load(read_loc)
     return r
 
-# def location() :
-    old_loc, a = read_current()
-    new_loc = input("ENTER THE ABSOULUTE FILE PATH :")
-    file_name = input("NAME OF THE FILE :")
+def load_file(loc, name, write_hist) :
+    verify_existance(loc, name)
+    final_path = os.path.join(loc, name + ".json")
+    with open(final_path, "w") as load_locHist :
+        json.dump(write_hist, load_locHist, indent=4) 
 
-    full_path = os.path.join(new_loc, file_name + ".json")
-    clean_location = os.path.normpath(full_path)
-    os.rename(old_loc, clean_location)
-    print(clean_location)
-    verify_existance(clean_location)
-    if os.path.exists(clean_location) :
-        with open("current.txt", "w") as locations :
-            locations.write(clean_location)
-        loc = read_locHist()
-        id = str(len(loc) + 1)
-        loc[id] = clean_location
-        load_locHist(clean_location, loc)
+def read_current() :
+    if not os.path.exists("current.txt") :
+        with open("current.txt", "w") :
+            pass
 
     else :
-        print(f"FILE DOES NOT EXIST \nTRYAGAIN!!")
+        with open("current.txt", "r") as read_cur :
+            loc = read_cur.read()
+            if loc == "" :
+                return "0"
+            else :
+                file_name = os.path.basename(loc)
+                return loc, file_name
+
+def verify_existance(loc, name) : 
+    location1 = os.path.join(loc, name + ".json")
+    if os.path.exists(location1) and os.path.getsize(location1) >= 2 :
+        return
+
+    else :
+        with open(location1, "w") as initiate :
+            json.dump(empty_file, initiate)
+
+def location() :
+    old_loc = read_current()
+
+    new_loc = input("ENTER THE ABSOULUTE FILE PATH :")
+    file_name = "location history"
+
+    if len(old_loc) == 2 :
+        old_loc, old_name = old_loc
+        full_path = os.path.join(new_loc, file_name + ".json")
+        clean_location = os.path.normpath(full_path)
+        os.rename(old_loc, clean_location)
+        print(new_loc, file_name)
+        verify_existance(new_loc, file_name)
+        if os.path.exists(clean_location) :
+            with open("current.txt", "w") as locations :
+                locations.write(clean_location)
+            loc = read_file(full_path)
+            id = str(len(loc) + 1)
+            loc[id] = clean_location
+            load_file(clean_location, loc)
+
+    else :
+        full_path = os.path.join(new_loc, file_name + ".json")
+        clean_location = os.path.normpath(full_path)
+        print(new_loc, file_name)
+        verify_existance(new_loc, file_name)
+        if os.path.exists(clean_location) :
+            with open("C:\\Users\\barse\\OneDrive\\Desktop\\PYTHON PROJECTS\\current.txt", "w") as locations :
+                locations.write(clean_location)
+            loc = read_file(new_loc, file_name)
+            id = str(len(loc) + 1)
+            loc[id] = clean_location
+            load_file(new_loc, file_name, loc)
+            
+    
+
+    
+
+    # else :
+    #     print(f"FILE DOES NOT EXIST \nTRYAGAIN!!")
+
+
+
 
 
 
@@ -144,10 +256,10 @@ def welcome_menu() :
             print(f"1.ADMIN ACCOUNT \n2.PATIENT ACCOUNT \n3.GO BACK")
             choice3 = input("ENTER YOUR CHOICE :")
             if choice3 == "1" :
-                pass
+                create_admin()
 
             elif choice3 == "2" :
-                pass
+                create_patient()
 
             elif choice3 == "3" :
                 pass
@@ -164,7 +276,7 @@ def welcome_menu() :
 
             elif choice2 == "2" :
                 file_loc = read_current()
-                if file_loc == 0 :
+                if file_loc == "" :
                     print("NO LOCATION IS SET !!")
                     location()
                 
@@ -186,7 +298,8 @@ def welcome_menu() :
             print(f"INVALID CHOICE \nTRY AGAIN!!")
 
 
-# read_current()
 welcome_menu()
 # verify_existance(r"C:\Users\barse\OneDrive\Desktop\PYTHON PROJECTS\PROJECTS\APPOINTMENT SCHEDULER\file location.json")
 # admin_login()
+# create_admin()
+
